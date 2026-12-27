@@ -1,0 +1,18 @@
+import asyncio, subprocess, pathlib
+import edge_tts
+out=pathlib.Path("out")
+lines=["तीन लाख रुपये महीने की बिक्री!","मिलिए एक मेडिकल स्टोर के मालिक से।","दवाइयों और दुकान का कुल खर्च, दो लाख साठ हजार।","बिक्री में से सारे खर्च घटाते हैं।","बचा चालीस हजार रुपये। यह एक अनुमान है।"]
+async def main():
+    clips=[]
+    for i,line in enumerate(lines):
+        mp3=out/f"voice{i}.mp3"
+        wav=out/f"voice{i}.wav"
+        await edge_tts.Communicate(line,"hi-IN-MadhurNeural",rate="+10%").save(str(mp3))
+        duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(mp3)]))
+        speed=max(1,duration/3.85)
+        subprocess.run(["ffmpeg","-y","-i",str(mp3),"-af",f"atempo={speed},apad","-t","4","-ar","48000","-ac","1",str(wav)],check=True)
+        clips.append(wav)
+    manifest=out/"voice-list.txt"
+    manifest.write_text("".join(f"file '{p.name}'\n" for p in clips))
+    subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(manifest),"-i",str(out/"test.mp4"),"-map","1:v","-map","0:a","-c:v","copy","-c:a","aac","-b:a","192k","-t","20",str(out/"test-with-audio.mp4")],check=True)
+asyncio.run(main())
