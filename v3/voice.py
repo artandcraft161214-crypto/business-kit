@@ -1,4 +1,6 @@
-import asyncio,json,pathlib,subprocess,math
+import asyncio,json,pathlib,subprocess,math,hashlib,shutil
+cache=pathlib.Path('.voice-cache')
+cache.mkdir(exist_ok=True)
 import edge_tts
 root=pathlib.Path("v3")
 out=pathlib.Path("out/v3")
@@ -10,15 +12,23 @@ async def main():
     timing=[]
     for i,(line,kind,label) in enumerate(scenes):
         raw=out/f"{i}.mp3"
-        for attempt in range(3):
+        key=hashlib.sha256(('hi-IN-MadhurNeural|+8%|'+line).encode()).hexdigest()
+        saved=cache/(key+'.mp3')
+        for attempt in range(5):
             try:
-                await asyncio.wait_for(edge_tts.Communicate(line,"hi-IN-MadhurNeural",rate="+8%").save(str(raw)),35)
+                if saved.exists():
+                    shutil.copyfile(saved,raw)
+                else:
+                    await asyncio.sleep(5)
+                    await asyncio.wait_for(edge_tts.Communicate(line,"hi-IN-MadhurNeural",rate="+8%").save(str(raw)),45)
                 if duration(raw)<0.2: raise ValueError("empty clip")
+                shutil.copyfile(raw,saved)
                 break
             except Exception as e:
                 print(e,flush=True)
                 raw.unlink(missing_ok=True)
-                await asyncio.sleep(3*(attempt+1))
+                saved.unlink(missing_ok=True)
+                await asyncio.sleep(15*(attempt+1))
         else:
             raise RuntimeError(f"Neural voice unavailable for scene {i}; refusing robotic fallback")
         clean=out/f"{i}-clean.wav"
