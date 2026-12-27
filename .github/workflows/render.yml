@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'src/**'
+      - 'scripts/**'
       - 'package.json'
       - '.github/workflows/render.yml'
 permissions:
@@ -20,7 +21,7 @@ jobs:
       - run: npm install
       - run: npx remotion browser ensure
       - run: npm run render
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
       - run: python -m pip install edge-tts
       - run: python scripts/voice.py
       - uses: actions/upload-artifact@v4
