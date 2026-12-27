@@ -1,0 +1,39 @@
+name: Offline neural voice evaluation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/neural-test.yml'
+permissions:
+  contents: read
+jobs:
+  voice-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install omnivoice soundfile
+      - name: Generate Hindi evaluation clip
+        env:
+          OMP_NUM_THREADS: '4'
+        run: |
+          mkdir -p evaluation
+          python - <<'PY'
+          import torch, soundfile as sf, time
+          from omnivoice import OmniVoice
+          torch.set_num_threads(4)
+          start=time.monotonic()
+          model=OmniVoice.from_pretrained("k2-fsa/OmniVoice",device_map="cpu",dtype=torch.float32)
+          audio=model.generate(text="तीन लाख रुपये की बिक्री! लेकिन राजेश की मेडिकल दुकान से असली कमाई कितनी होती है?",instruct="male, middle-aged, low pitch")
+          sf.write("evaluation/hindi.wav",audio[0],24000)
+          print("Elapsed seconds:",time.monotonic()-start)
+          PY
+          echo 'Noncommercial evaluation only. Model: k2-fsa/OmniVoice. Do not publish or monetize without appropriate permission.' > evaluation/LICENSE-NOTE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-hindi-evaluation
+          path: evaluation/
+          retention-days: 3
