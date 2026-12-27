@@ -20,8 +20,7 @@ async def main():
                 raw.unlink(missing_ok=True)
                 await asyncio.sleep(3*(attempt+1))
         else:
-            raw=out/f"{i}-offline.wav"
-            run("espeak-ng","-v","hi","-s","155","-w",str(raw),line)
+            raise RuntimeError(f"Neural voice unavailable for scene {i}; refusing robotic fallback")
         clean=out/f"{i}-clean.wav"
         run("ffmpeg","-y","-i",str(raw),"-af","silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_duration=0.1:start_threshold=-45dB,areverse","-ar","48000","-ac","1",str(clean))
         frames=math.ceil((duration(clean)+0.22)*30)
